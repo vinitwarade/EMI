@@ -21,6 +21,11 @@ export interface PaymentEntry {
 
 export type PaymentTrackerMap = Record<number, PaymentEntry>;
 
+export interface SavedScenarioSlot {
+  label: string;
+  config: LoanConfig;
+}
+
 export interface AmortizationRow {
   monthIndex: number; // 1-based
   monthLabel: string; // e.g. "Month 1"

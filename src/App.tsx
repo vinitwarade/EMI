@@ -4,15 +4,18 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Moon, Sun } from 'lucide-react';
+import { CompareScenarios } from './components/CompareScenarios';
 import { InterestBreakdownChart } from './components/InterestBreakdownChart';
 import { LoanControls } from './components/LoanControls';
 import { PaymentTracker } from './components/PaymentTracker';
-import type { LoanConfig, PaymentTrackerMap } from './types/emi';
+import type { LoanConfig, PaymentTrackerMap, SavedScenarioSlot } from './types/emi';
 import { calculateEmiSchedule, formatCurrency, generateScheduleCsv } from './utils/emiMath';
 
-const CONFIG_STORAGE_KEY = 'meridian_emi_config_v2';
-const PAYMENTS_STORAGE_KEY = 'meridian_emi_payments_v2';
+const CONFIG_STORAGE_KEY = 'meridian_emi_config_v3';
+const PAYMENTS_STORAGE_KEY = 'meridian_emi_payments_v3';
+const COMPARE_STORAGE_KEY = 'meridian_emi_compare_v3';
+const THEME_STORAGE_KEY = 'meridian_emi_theme_v3';
 
 const DEFAULT_CONFIG: LoanConfig = {
   presetId: 'home',
@@ -22,6 +25,20 @@ const DEFAULT_CONFIG: LoanConfig = {
   annualRate: 6.5,
   tenureValue: 20,
   tenureUnit: 'years',
+};
+
+const DEFAULT_SCENARIO_A: SavedScenarioSlot = {
+  label: '20 Yr Standard',
+  config: { ...DEFAULT_CONFIG },
+};
+
+const DEFAULT_SCENARIO_B: SavedScenarioSlot = {
+  label: '15 Yr Lower Rate',
+  config: {
+    ...DEFAULT_CONFIG,
+    annualRate: 5.5,
+    tenureValue: 15,
+  },
 };
 
 function loadInitialConfig(): LoanConfig {
@@ -51,9 +68,53 @@ function loadInitialPayments(): PaymentTrackerMap {
   return {};
 }
 
+function loadInitialCompare(): { a: SavedScenarioSlot; b: SavedScenarioSlot } {
+  try {
+    const raw = localStorage.getItem(COMPARE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { a?: SavedScenarioSlot; b?: SavedScenarioSlot };
+      if (parsed.a?.config && parsed.b?.config) {
+        return { a: parsed.a, b: parsed.b };
+      }
+    }
+  } catch {
+    // Fallback to defaults
+  }
+  return { a: DEFAULT_SCENARIO_A, b: DEFAULT_SCENARIO_B };
+}
+
+function loadInitialTheme(): boolean {
+  try {
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'light') return false;
+  } catch {
+    // Default to dark theme
+  }
+  return true;
+}
+
 export default function App() {
+  const [isDark, setIsDark] = useState<boolean>(loadInitialTheme);
   const [config, setConfig] = useState<LoanConfig>(loadInitialConfig);
   const [payments, setPayments] = useState<PaymentTrackerMap>(loadInitialPayments);
+  const [compareSlots, setCompareSlots] = useState<{ a: SavedScenarioSlot; b: SavedScenarioSlot }>(
+    loadInitialCompare
+  );
+
+  // Sync .dark class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isDark]);
 
   useEffect(() => {
     try {
@@ -70,6 +131,14 @@ export default function App() {
       // Ignore storage errors
     }
   }, [payments]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareSlots));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [compareSlots]);
 
   const result = useMemo(() => calculateEmiSchedule(config), [config]);
 
@@ -106,6 +175,31 @@ export default function App() {
     setConfig(DEFAULT_CONFIG);
   };
 
+  const handleSaveCurrentToSlot = (slot: 'A' | 'B') => {
+    const unitLabel = config.tenureUnit === 'years' ? 'Yr' : 'Mo';
+    const generatedLabel = `${config.tenureValue} ${unitLabel} @ ${config.annualRate}%`;
+    setCompareSlots((prev) => ({
+      ...prev,
+      [slot === 'A' ? 'a' : 'b']: {
+        label: generatedLabel,
+        config: { ...config },
+      },
+    }));
+  };
+
+  const handleUpdateSlot = (slot: 'A' | 'B', next: SavedScenarioSlot) => {
+    setCompareSlots((prev) => ({
+      ...prev,
+      [slot === 'A' ? 'a' : 'b']: next,
+    }));
+  };
+
+  const handleLoadIntoCalculator = (nextConfig: LoanConfig) => {
+    setConfig({ ...nextConfig });
+    const el = document.getElementById('calculator');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const handleExportCsv = () => {
     const csv = generateScheduleCsv(config, result, payments);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -120,25 +214,28 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Top Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+      {/* Top Bar: 3 clean zones (Brand — 4 Nav Links — 1 Primary Action) */}
+      <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#calculator"
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0"
           >
             Meridian EMI
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <a href="#calculator" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
+            <a href="#calculator" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
               Calculator
             </a>
-            <a href="#interest-breakdown" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            <a href="#interest-breakdown" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
               Interest Breakdown
             </a>
-            <a href="#payment-tracker" className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            <a href="#compare-scenarios" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
+              Compare Scenarios
+            </a>
+            <a href="#payment-tracker" className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">
               Payment Tracker
             </a>
           </nav>
@@ -147,7 +244,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white dark:text-slate-950 bg-sky-600 dark:bg-sky-400 hover:bg-sky-700 dark:hover:bg-sky-300 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Export Schedule
@@ -157,54 +254,65 @@ export default function App() {
       </header>
 
       <main id="calculator" className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
-        {/* Clean Friendly Intro */}
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
-            Simple EMI Calculator
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Calculate your monthly EMI from loan amount, down payment, interest rate, and time duration.
-          </p>
+        {/* Clean Intro & Theme Toggle */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
+              Simple EMI Calculator
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Calculate your monthly EMI from loan amount, down payment, interest rate, and time duration.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsDark((d) => !d)}
+            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> : <Moon className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />}
+            {isDark ? 'Light Theme' : 'Dark Theme'}
+          </button>
         </div>
 
         {/* 4-Card KPI Summary Strip */}
         <section aria-label="EMI calculation results" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-1.5">
-            <span className="text-xs font-medium text-slate-500">Monthly EMI</span>
-            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-emerald-700">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-1.5">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Monthly EMI</span>
+            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-sky-700 dark:text-sky-400">
               {formatCurrency(result.monthlyEmi, config.currency)}
             </div>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               For {result.totalMonths} {result.totalMonths === 1 ? 'month' : 'months'}
             </span>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-1.5">
-            <span className="text-xs font-medium text-slate-500">Net Financed Amount</span>
-            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-1.5">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Net Financed Amount</span>
+            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50">
               {formatCurrency(result.financedAmount, config.currency)}
             </div>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               After {formatCurrency(result.downPayment, config.currency)} down
             </span>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-1.5">
-            <span className="text-xs font-medium text-slate-500">Total Interest</span>
-            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-amber-700">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-1.5">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Interest</span>
+            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-amber-700 dark:text-amber-400">
               {formatCurrency(result.totalInterest, config.currency)}
             </div>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               {result.interestRatioPercent.toFixed(1)}% of total payable
             </span>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-1.5">
-            <span className="text-xs font-medium text-slate-500">Total Payable</span>
-            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between gap-1.5">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Payable</span>
+            <div className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50">
               {formatCurrency(result.totalPayment, config.currency)}
             </div>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               {paidCount} / {result.totalMonths} EMIs paid
             </span>
           </div>
@@ -217,6 +325,7 @@ export default function App() {
               config={config}
               financedAmount={result.financedAmount}
               downPaymentPercent={result.downPaymentPercent}
+              isDark={isDark}
               onChange={setConfig}
               onResetDefaults={handleResetDefaults}
             />
@@ -231,6 +340,16 @@ export default function App() {
           </div>
         </div>
 
+        {/* Compare Scenarios Side-by-Side */}
+        <CompareScenarios
+          currentConfig={config}
+          scenarioA={compareSlots.a}
+          scenarioB={compareSlots.b}
+          onSaveCurrentTo={handleSaveCurrentToSlot}
+          onUpdateSlot={handleUpdateSlot}
+          onLoadIntoCalculator={handleLoadIntoCalculator}
+        />
+
         {/* Monthly Payment Tracker */}
         <PaymentTracker
           result={result}
@@ -243,10 +362,10 @@ export default function App() {
         />
       </main>
 
-      <footer className="border-t border-slate-200 bg-white mt-8">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-8">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <span>Meridian EMI · Simple loan &amp; down payment calculator</span>
-          <span>Your payment tracking progress is saved automatically in your browser.</span>
+          <span>Your loan inputs, scenario comparisons, and payment tracking are saved locally in your browser.</span>
         </div>
       </footer>
     </div>

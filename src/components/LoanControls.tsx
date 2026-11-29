@@ -7,6 +7,7 @@ interface LoanControlsProps {
   config: LoanConfig;
   financedAmount: number;
   downPaymentPercent: number;
+  isDark: boolean;
   onChange: (next: LoanConfig) => void;
   onResetDefaults: () => void;
 }
@@ -18,6 +19,7 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
   config,
   financedAmount,
   downPaymentPercent,
+  isDark,
   onChange,
   onResetDefaults,
 }) => {
@@ -65,6 +67,7 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
     });
   };
 
+  const trackNeutral = isDark ? '#1e293b' : '#e2e8f0';
   const amountSliderMax = Math.max(currencyMeta.maxLoanAmount, config.loanAmount);
   const amountPercent = Math.min(100, Math.max(0, (config.loanAmount / amountSliderMax) * 100));
   const downSliderMax = Math.max(1, config.loanAmount);
@@ -78,18 +81,18 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
   return (
     <section
       aria-label="Loan calculator inputs"
-      className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col gap-6"
+      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col gap-6"
     >
       {/* Header Row */}
-      <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="flex items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
         <div>
-          <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Loan Details</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Enter your values or move the sliders</p>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50 tracking-tight">Loan Details</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Enter your values or move the sliders</p>
         </div>
         <button
           type="button"
           onClick={onResetDefaults}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-50 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           Reset
@@ -99,8 +102,8 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
       {/* Presets & Currency */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-slate-600">Quick Presets</span>
-          <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg" role="group" aria-label="Currency">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Quick Presets</span>
+          <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg" role="group" aria-label="Currency">
             {CURRENCY_CODES.map((code) => (
               <button
                 key={code}
@@ -108,8 +111,8 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
                 onClick={() => handleCurrencyChange(code)}
                 className={`px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   config.currency === code
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 {CURRENCIES[code].symbol} {code}
@@ -118,7 +121,7 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-lg" role="group" aria-label="Loan type presets">
+        <div className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg" role="group" aria-label="Loan type presets">
           {PRESET_IDS.map((id) => (
             <button
               key={id}
@@ -126,8 +129,8 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
               onClick={() => handlePresetSelect(id)}
               className={`px-2 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap truncate cursor-pointer ${
                 config.presetId === id
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               {PRESET_LABELS[id]}
@@ -139,11 +142,11 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
       {/* 1. Loan Amount */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="loan-amount-input" className="text-sm font-medium text-slate-800">
+          <label htmlFor="loan-amount-input" className="text-sm font-medium text-slate-800 dark:text-slate-200">
             Loan Amount
           </label>
           <div className="relative flex items-center">
-            <span className="absolute left-3 text-sm font-mono text-slate-500 pointer-events-none">
+            <span className="absolute left-3 text-sm font-mono text-slate-500 dark:text-slate-400 pointer-events-none">
               {currencyMeta.symbol}
             </span>
             <input
@@ -160,7 +163,7 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
                   downPayment: Math.min(config.downPayment, nextLoan),
                 });
               }}
-              className="w-40 pl-7 pr-3 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+              className="w-40 pl-7 pr-3 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-50 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:bg-white dark:focus:bg-slate-900 transition-colors"
             />
           </div>
         </div>
@@ -180,11 +183,11 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
             });
           }}
           style={{
-            background: `linear-gradient(to right, #059669 0%, #059669 ${amountPercent}%, #e2e8f0 ${amountPercent}%, #e2e8f0 100%)`,
+            background: `linear-gradient(to right, #0284c7 0%, #0284c7 ${amountPercent}%, ${trackNeutral} ${amountPercent}%, ${trackNeutral} 100%)`,
           }}
           className="emi-slider w-full"
         />
-        <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400">
+        <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
           <span>{formatCompactCurrency(currencyMeta.amountStep, config.currency)}</span>
           <span>{formatCompactCurrency(amountSliderMax / 2, config.currency)}</span>
           <span>{formatCompactCurrency(amountSliderMax, config.currency)}</span>
@@ -194,11 +197,11 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
       {/* 2. Down Payment */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="down-payment-input" className="text-sm font-medium text-slate-800">
+          <label htmlFor="down-payment-input" className="text-sm font-medium text-slate-800 dark:text-slate-200">
             Down Payment
           </label>
           <div className="relative flex items-center">
-            <span className="absolute left-3 text-sm font-mono text-slate-500 pointer-events-none">
+            <span className="absolute left-3 text-sm font-mono text-slate-500 dark:text-slate-400 pointer-events-none">
               {currencyMeta.symbol}
             </span>
             <input
@@ -216,7 +219,7 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
                   downPayment: Math.min(config.loanAmount, raw),
                 });
               }}
-              className="w-40 pl-7 pr-3 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+              className="w-40 pl-7 pr-3 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-50 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:bg-white dark:focus:bg-slate-900 transition-colors"
             />
           </div>
         </div>
@@ -229,15 +232,13 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
           value={Math.min(downSliderMax, Math.max(0, config.downPayment))}
           onChange={(e) => onChange({ ...config, downPayment: Number(e.target.value) })}
           style={{
-            background: `linear-gradient(to right, #0f172a 0%, #0f172a ${downPercentSlider}%, #e2e8f0 ${downPercentSlider}%, #e2e8f0 100%)`,
+            background: `linear-gradient(to right, #8b5cf6 0%, #8b5cf6 ${downPercentSlider}%, ${trackNeutral} ${downPercentSlider}%, ${trackNeutral} 100%)`,
           }}
           className="emi-slider w-full"
         />
-        <div className="flex items-center justify-between text-xs text-slate-500">
-          <span>
-            {downPaymentPercent.toFixed(0)}% down payment
-          </span>
-          <span className="font-mono tabular-nums text-slate-700 font-medium">
+        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>{downPaymentPercent.toFixed(0)}% down payment</span>
+          <span className="font-mono tabular-nums text-slate-700 dark:text-slate-200 font-medium">
             Financed: {formatCurrency(financedAmount, config.currency)}
           </span>
         </div>
@@ -246,7 +247,7 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
       {/* 3. Rate of Interest */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="rate-input" className="text-sm font-medium text-slate-800">
+          <label htmlFor="rate-input" className="text-sm font-medium text-slate-800 dark:text-slate-200">
             Rate of Interest (p.a.)
           </label>
           <div className="relative flex items-center">
@@ -261,9 +262,9 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
                 const val = Number(e.target.value);
                 onChange({ ...config, annualRate: Number.isFinite(val) ? Math.min(40, Math.max(0, val)) : 0 });
               }}
-              className="w-28 pl-3 pr-7 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+              className="w-28 pl-3 pr-7 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-50 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:bg-white dark:focus:bg-slate-900 transition-colors"
             />
-            <span className="absolute right-3 text-sm font-mono text-slate-500 pointer-events-none">%</span>
+            <span className="absolute right-3 text-sm font-mono text-slate-500 dark:text-slate-400 pointer-events-none">%</span>
           </div>
         </div>
         <input
@@ -275,11 +276,11 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
           value={Math.min(25, Math.max(0.5, config.annualRate))}
           onChange={(e) => onChange({ ...config, annualRate: Number(e.target.value) })}
           style={{
-            background: `linear-gradient(to right, #d97706 0%, #d97706 ${ratePercent}%, #e2e8f0 ${ratePercent}%, #e2e8f0 100%)`,
+            background: `linear-gradient(to right, #d97706 0%, #d97706 ${ratePercent}%, ${trackNeutral} ${ratePercent}%, ${trackNeutral} 100%)`,
           }}
           className="emi-slider w-full"
         />
-        <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400">
+        <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
           <span>0.5%</span>
           <span>12.5%</span>
           <span>25.0%</span>
@@ -289,7 +290,7 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
       {/* 4. Time Duration */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="tenure-input" className="text-sm font-medium text-slate-800">
+          <label htmlFor="tenure-input" className="text-sm font-medium text-slate-800 dark:text-slate-200">
             Time Duration
           </label>
           <div className="flex items-center gap-2">
@@ -307,16 +308,16 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
                   tenureValue: Number.isFinite(val) ? Math.min(maxTenure, Math.max(1, val)) : 1,
                 });
               }}
-              className="w-20 px-3 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600 focus:bg-white transition-colors"
+              className="w-20 px-3 py-2 text-right font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-slate-50 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:border-sky-600 dark:focus:border-sky-400 focus:bg-white dark:focus:bg-slate-900 transition-colors"
             />
-            <div className="flex items-center p-0.5 bg-slate-100 rounded-lg" role="group" aria-label="Duration unit">
+            <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg" role="group" aria-label="Duration unit">
               <button
                 type="button"
                 onClick={() => handleTenureUnitChange('years')}
                 className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   config.tenureUnit === 'years'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 Years
@@ -326,8 +327,8 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
                 onClick={() => handleTenureUnitChange('months')}
                 className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   config.tenureUnit === 'months'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
                 Months
@@ -344,11 +345,11 @@ export const LoanControls: React.FC<LoanControlsProps> = ({
           value={Math.min(maxTenure, Math.max(minTenure, config.tenureValue))}
           onChange={(e) => onChange({ ...config, tenureValue: Number(e.target.value) })}
           style={{
-            background: `linear-gradient(to right, #0f172a 0%, #0f172a ${tenurePercent}%, #e2e8f0 ${tenurePercent}%, #e2e8f0 100%)`,
+            background: `linear-gradient(to right, #0284c7 0%, #0284c7 ${tenurePercent}%, ${trackNeutral} ${tenurePercent}%, ${trackNeutral} 100%)`,
           }}
           className="emi-slider w-full"
         />
-        <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400">
+        <div className="flex justify-between text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
           <span>{config.tenureUnit === 'years' ? '1 year' : '1 month'}</span>
           <span>{config.tenureUnit === 'years' ? '20 years' : '240 months'}</span>
           <span>{config.tenureUnit === 'years' ? '40 years' : '480 months'}</span>
