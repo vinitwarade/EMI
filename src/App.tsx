@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, Moon, Sun } from 'lucide-react';
 import { CompareScenarios } from './components/CompareScenarios';
 import { InterestBreakdownChart } from './components/InterestBreakdownChart';
+import { LiveGreetingClock } from './components/LiveGreetingClock';
 import { LoanControls } from './components/LoanControls';
 import { PaymentTracker } from './components/PaymentTracker';
 import type { LoanConfig, PaymentTrackerMap, SavedScenarioSlot } from './types/emi';
@@ -254,8 +255,8 @@ export default function App() {
       </header>
 
       <main id="calculator" className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
-        {/* Clean Intro & Theme Toggle */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        {/* Clean Intro, Live Greeting Clock & Theme Toggle */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 text-balance">
               Simple EMI Calculator
@@ -265,14 +266,17 @@ export default function App() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsDark((d) => !d)}
-            className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> : <Moon className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />}
-            {isDark ? 'Light Theme' : 'Dark Theme'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            <LiveGreetingClock />
+            <button
+              type="button"
+              onClick={() => setIsDark((d) => !d)}
+              className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" /> : <Moon className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />}
+              {isDark ? 'Light Theme' : 'Dark Theme'}
+            </button>
+          </div>
         </div>
 
         {/* 4-Card KPI Summary Strip */}
